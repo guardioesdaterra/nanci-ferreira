@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref } from 'vue'
+import { useIntersectionObserver, usePreferredReducedMotion } from '@vueuse/core'
 
 interface Props {
   title: string
@@ -12,23 +13,13 @@ interface Props {
 defineProps<Props>()
 
 const headerRef = ref<HTMLElement | null>(null)
-const isVisible = ref(false)
-
-onMounted(() => {
-  if (headerRef.value) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            isVisible.value = true
-            observer.disconnect()
-          }
-        })
-      },
-      { threshold: 0.1 }
-    )
-    observer.observe(headerRef.value)
-  }
+const entered = ref(false)
+const motion = usePreferredReducedMotion()
+const isVisible = computed(() => entered.value || motion.value === 'reduce')
+const { stop } = useIntersectionObserver(headerRef, (entries) => {
+  if (!entries.some(entry => entry.isIntersecting)) return
+  entered.value = true
+  stop()
 })
 </script>
 

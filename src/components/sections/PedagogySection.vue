@@ -1,27 +1,23 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useIntersectionObserver } from '@vueuse/core'
+import { useMotionReveal } from '@/composables/useMotionReveal'
 import { BookOpen, Sprout, Gem, School, TentTree, LockOpen, CircleCheck } from 'lucide-vue-next'
 import anime from 'animejs'
 import { SectionBackground, SectionHeader } from '@/components/ui'
 import { nanciData } from '@/data/nanci-data'
 
 const sectionRef = ref<HTMLElement | null>(null)
-const isVisible = ref(false)
 
-useIntersectionObserver(sectionRef, ([{ isIntersecting }]) => {
-  if (isIntersecting) {
-    isVisible.value = true
-    anime({
-      targets: '.pedagogy-item',
-      opacity: [0, 1],
-      translateY: ['clamp(1rem, 2vw, 1.5625rem)', 0],
-      delay: anime.stagger(90),
-      duration: 550,
-      easing: 'easeOutCubic',
-    })
-  }
-}, { threshold: 0.1 })
+useMotionReveal(sectionRef, () => {
+  anime({
+    targets: '.pedagogy-item',
+    opacity: [0, 1],
+    translateY: ['clamp(1rem, 2vw, 1.5625rem)', 0],
+    delay: anime.stagger(90),
+    duration: 550,
+    easing: 'easeOutCubic',
+  })
+})
 
 const onCardMove = (e: MouseEvent) => {
   const card = e.currentTarget as HTMLElement
@@ -80,7 +76,7 @@ const getPillarTheme = (color: string): Theme => pillarThemes[color] || pillarTh
 </script>
 
 <template>
-  <section id="metodo" ref="sectionRef" class="section">
+  <section id="metodo" tabindex="-1" ref="sectionRef" class="section">
     <SectionBackground image-path="/dita (35).webp" :opacity="0.3" :blur="3" gradient="subtle" />
 
     <div class="max-w-6xl mx-auto relative z-10">
@@ -98,7 +94,7 @@ const getPillarTheme = (color: string): Theme => pillarThemes[color] || pillarTh
           class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] transition-all duration-500 group"
           :class="getPillarTheme(p.color).hoverBorder"
           @mousemove="onCardMove"
-          style="opacity: 0"
+
         >
           <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)]" :class="getPillarTheme(p.color).line" />
           <div class="absolute -top-16 -right-16 w-[clamp(7rem,10vw,11rem)] h-[clamp(7rem,10vw,11rem)] rounded-full blur-3xl pointer-events-none transition-all duration-700" :class="getPillarTheme(p.color).orb + ' ' + getPillarTheme(p.color).orbHover" />
@@ -128,7 +124,7 @@ const getPillarTheme = (color: string): Theme => pillarThemes[color] || pillarTh
       <!-- Espaços Formais & Não Formais -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-[clamp(1rem,2vw,1.5rem)] mb-[clamp(3rem,6vw,4rem)]">
         <!-- Formal -->
-        <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-sky-500/15 transition-all duration-500 group" style="opacity: 0" @mousemove="onCardMove">
+        <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-sky-500/15 transition-all duration-500 group" @mousemove="onCardMove">
           <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)] bg-gradient-to-r from-transparent via-sky-500/50 to-transparent" />
           <div class="absolute -top-12 -right-12 w-[clamp(7rem,10vw,11rem)] h-[clamp(7rem,10vw,11rem)] rounded-full bg-sky-500/[0.05] blur-3xl group-hover:bg-sky-500/[0.09] transition-all duration-700 pointer-events-none" />
           <div
@@ -159,7 +155,7 @@ const getPillarTheme = (color: string): Theme => pillarThemes[color] || pillarTh
         </div>
 
         <!-- Não Formal -->
-        <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-emerald-500/15 transition-all duration-500 group" style="opacity: 0" @mousemove="onCardMove">
+        <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-emerald-500/15 transition-all duration-500 group" @mousemove="onCardMove">
           <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)] bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
           <div class="absolute -top-12 -right-12 w-[clamp(7rem,10vw,11rem)] h-[clamp(7rem,10vw,11rem)] rounded-full bg-emerald-500/[0.05] blur-3xl group-hover:bg-emerald-500/[0.09] transition-all duration-700 pointer-events-none" />
           <div
@@ -191,7 +187,7 @@ const getPillarTheme = (color: string): Theme => pillarThemes[color] || pillarTh
       </div>
 
       <!-- Acesso Livre -->
-      <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-rose-500/15 transition-all duration-500 group mb-[clamp(3rem,6vw,4rem)]" style="opacity: 0" @mousemove="onCardMove">
+      <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-rose-500/15 transition-all duration-500 group mb-[clamp(3rem,6vw,4rem)]" @mousemove="onCardMove">
         <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)] bg-gradient-to-r from-transparent via-rose-500/50 to-transparent" />
         <div class="absolute -top-12 -right-12 w-[clamp(7rem,10vw,11rem)] h-[clamp(7rem,10vw,11rem)] rounded-full bg-rose-500/[0.05] blur-3xl group-hover:bg-rose-500/[0.09] transition-all duration-700 pointer-events-none" />
         <div
@@ -225,7 +221,7 @@ const getPillarTheme = (color: string): Theme => pillarThemes[color] || pillarTh
       </div>
 
       <!-- Compromisso Semanal -->
-      <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-emerald-500/15 transition-all duration-500 group mx-auto" style="opacity: 0; max-width: 48rem;" @mousemove="onCardMove">
+      <div class="pedagogy-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] hover:border-emerald-500/15 transition-all duration-500 group mx-auto" style="max-width: 48rem;" @mousemove="onCardMove">
         <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)] bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
         <div class="absolute -bottom-12 -left-12 w-[clamp(7rem,10vw,11rem)] h-[clamp(7rem,10vw,11rem)] rounded-full bg-emerald-500/[0.05] blur-3xl group-hover:bg-emerald-500/[0.09] transition-all duration-700 pointer-events-none" />
         <div

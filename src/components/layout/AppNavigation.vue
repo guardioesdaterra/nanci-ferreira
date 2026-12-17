@@ -1,14 +1,27 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useEventListener, useMediaQuery, useRafFn, useResizeObserver, useScrollLock, useWindowSize } from '@vueuse/core'
 import { Home, User, Building2, Instagram, Camera, Crown, Megaphone, Leaf, Flame, BookOpen } from 'lucide-vue-next'
-import { useDevice, useScrollSectionDetection, useScrollProgress } from '@/composables'
 import { getImagePath } from '@/data/nanci-data'
 
-const { isMobile } = useDevice()
-const { activeSection } = useScrollSectionDetection()
-const { scrollProgress } = useScrollProgress()
-const scrolled = ref(false)
-const mobileMenuOpen = ref(false)
+const mobileMenuOpen = defineModel<boolean>({ required: true })
+const isDesktop = useMediaQuery('(min-width: 72rem)')
+const header = ref<HTMLElement | null>(null)
+const bottomNav = ref<HTMLElement | null>(null)
+const menuButton = ref<HTMLButtonElement | null>(null)
+const main = ref<HTMLElement | null>(null)
+const headerHeight = ref(0)
+const documentHeight = ref(0)
+const activeSection = ref('hero')
+const { height } = useWindowSize()
+const y = ref(0)
+const scrolled = computed(() => y.value > 50)
+const root = document.documentElement
+const scrollLock = useScrollLock(root)
+const scrollProgress = computed(() => {
+  const max = documentHeight.value - height.value
+  return max > 0 ? Math.min(100, Math.max(0, (y.value / max) * 100)) : 0
+})
 
 const navItems = [
   { href: '#hero', label: 'Início', icon: Home },
@@ -22,80 +35,107 @@ const navItems = [
   { href: '#organizacoes', label: 'Parcerias', icon: Building2 },
 ]
 
-// Track scroll position for glass header effect with throttling
-let rafId: number | null = null
-
-const updateScrolled = () => {
-  scrolled.value = window.scrollY > 50
+function updateActiveSection() {
+  // Use a line below the fixed header rather than a fraction of each section.
+  // A tall section can never reach some IntersectionObserver thresholds.
+  const line = headerHeight.value + 20
+  activeSection.value = navItems.find(({ href }) => {
+    const rect = document.getElementById(href.slice(1))?.getBoundingClientRect()
+    return rect && rect.top <= line && rect.bottom > line
+  })?.href.slice(1) ?? ''
 }
 
-const handleScrollThrottled = () => {
-  if (!rafId) {
-    rafId = requestAnimationFrame(() => {
-      updateScrolled()
-      rafId = null
-    })
-  }
+function measureBars() {
+  headerHeight.value = Math.ceil(header.value?.getBoundingClientRect().height ?? 0)
+  root.style.setProperty('--site-header-height', `${headerHeight.value}px`)
+  const bottomHeight = Math.ceil(bottomNav.value?.getBoundingClientRect().height ?? 0)
+  root.style.setProperty('--site-bottom-nav-height', `${bottomHeight}px`)
+  updateActiveSection()
 }
 
-const scrollTo = (href: string) => {
-  const el = document.querySelector(href)
-  if (!el) return
-  
-  // Use View Transitions API if available
-  if (document.startViewTransition) {
-    document.startViewTransition(() => {
-      el.scrollIntoView({ behavior: 'smooth' })
-    })
-  } else {
-    el.scrollIntoView({ behavior: 'smooth' })
-  }
+useResizeObserver([header, bottomNav], measureBars)
+useResizeObserver(main, () => {
+  documentHeight.value = root.scrollHeight
+  updateActiveSection()
+})
+const { resume: scheduleScrollUpdate } = useRafFn(() => {
+  y.value = window.scrollY
+  updateActiveSection()
+}, { immediate: false, once: true })
+useEventListener(window, ['scroll', 'hashchange'], scheduleScrollUpdate, { passive: true })
+watch(height, scheduleScrollUpdate, { flush: 'post' })
+watch(mobileMenuOpen, (open) => { scrollLock.value = open }, { flush: 'sync' })
+watch(isDesktop, (desktop) => { if (desktop) mobileMenuOpen.value = false })
+
+onMounted(async () => {
+  main.value = document.querySelector('main')
+  measureBars()
+  // An initial fragment can be processed before Vue has created its target.
+  await nextTick()
+  const target = document.getElementById(window.location.hash.slice(1))
+  target?.scrollIntoView({ behavior: 'instant' })
+  scheduleScrollUpdate()
+})
+onBeforeUnmount(() => {
+  root.style.removeProperty('--site-header-height')
+  root.style.removeProperty('--site-bottom-nav-height')
+})
+
+function closeMenu(restoreFocus: boolean) {
+  if (!mobileMenuOpen.value) return
   mobileMenuOpen.value = false
+  if (restoreFocus) menuButton.value?.focus()
 }
+
+function followMenuLink(event: MouseEvent, href: string) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  closeMenu(false)
+  // Preserve the default anchor action, including history. Put keyboard focus
+  // at the destination after the background is no longer inert.
+  void nextTick(() => document.getElementById(href.slice(1))?.focus({ preventScroll: true }))
+}
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && mobileMenuOpen.value) {
+    event.preventDefault()
+    closeMenu(true)
+  }
+})
 
 const isActive = (href: string) => activeSection.value === href.slice(1)
-
-onMounted(() => {
-  updateScrolled() // Set initial state
-  window.addEventListener('scroll', handleScrollThrottled, { passive: true })
-})
-
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScrollThrottled)
-  if (rafId) cancelAnimationFrame(rafId)
-})
 </script>
 
 <template>
   <!-- Desktop Header -->
   <header
-    v-if="!isMobile"
-    class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-    :class="scrolled ? 'glass py-[clamp(0.5rem,1vw,0.75rem)]' : 'py-[clamp(0.75rem,1.2vw,1rem)] bg-transparent'"
+    v-if="isDesktop"
+    ref="header"
+    class="fixed top-0 left-0 right-0 z-50 border border-transparent py-[clamp(0.75rem,1.2vw,1rem)] transition-colors duration-300"
+    :class="scrolled ? 'glass' : 'bg-transparent'"
   >
     <div class="progress-bar" :style="{ width: `${scrollProgress}%` }" />
     
     <div class="max-w-7xl mx-auto px-[clamp(0.75rem,1.5vw,1rem)] flex items-center justify-between">
-      <a href="#hero" class="flex items-center gap-[clamp(0.5rem,1vw,0.75rem)] group" @click.prevent="scrollTo('#hero')">
+      <a href="#hero" class="flex shrink-0 items-center gap-[clamp(0.5rem,1vw,0.75rem)] group">
         <div class="rounded-full border border-emerald-500/20 p-[clamp(0.125rem,0.25vw,0.125rem)] group-hover:scale-105 transition-transform" style="width: clamp(2rem, 3.5vw, 2.5rem); height: clamp(2rem, 3.5vw, 2.5rem);">
           <div class="w-full h-full rounded-full overflow-hidden bg-forest-950">
-            <img :src="getImagePath('/dita_logo.png')" alt="Logo" class="w-full h-full object-cover" />
+            <img :src="getImagePath('/dita-logo-web.webp')" alt="" width="40" height="40" class="w-full h-full object-cover" />
           </div>
         </div>
-        <span class="font-bold text-fluid-lg">
+        <span class="font-bold text-base whitespace-nowrap">
           <span class="text-white">Nanci</span>
           <span class="text-emerald-400"> Ferreira</span>
         </span>
       </a>
 
-      <nav class="flex items-center gap-[clamp(0.125rem,0.3vw,0.25rem)]">
+      <nav aria-label="Navegação principal" class="flex items-center gap-[clamp(0.125rem,0.3vw,0.25rem)]">
         <a
           v-for="item in navItems"
           :key="item.href"
           :href="item.href"
           class="nav-link"
           :class="isActive(item.href) ? 'nav-link-active' : ''"
-          @click.prevent="scrollTo(item.href)"
+          :aria-current="isActive(item.href) ? 'location' : undefined"
         >
           {{ item.label }}
           <span v-if="isActive(item.href)" class="nav-indicator" />
@@ -105,6 +145,7 @@ onUnmounted(() => {
           href="https://www.instagram.com/dita22067/"
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="Instagram"
           class="ml-[clamp(0.5rem,1vw,0.625rem)] rounded-full border border-white/10 flex items-center justify-center hover:scale-110 transition-transform"
           style="width: clamp(1.75rem, 3vw, 2.25rem); height: clamp(1.75rem, 3vw, 2.25rem);"
         >
@@ -115,12 +156,12 @@ onUnmounted(() => {
   </header>
 
   <!-- Mobile Header -->
-  <header v-if="isMobile" class="fixed top-0 left-0 right-0 z-50 glass py-[clamp(0.5rem,1vw,0.75rem)] px-[clamp(0.75rem,1.5vw,1rem)] safe-top">
+  <header v-else ref="header" class="fixed top-0 left-0 right-0 z-50 glass py-[clamp(0.5rem,1vw,0.75rem)] px-[clamp(0.75rem,1.5vw,1rem)] mobile-header">
     <div class="flex items-center justify-between">
-      <a href="#hero" class="flex items-center gap-[clamp(0.375rem,0.8vw,0.5rem)]" @click.prevent="scrollTo('#hero')">
+      <a href="#hero" class="flex items-center gap-[clamp(0.375rem,0.8vw,0.5rem)]" @click="mobileMenuOpen && followMenuLink($event, '#hero')">
         <div class="rounded-full border border-emerald-500/20 p-[clamp(0.125rem,0.25vw,0.125rem)]" style="width: clamp(1.75rem, 3.5vw, 2rem); height: clamp(1.75rem, 3.5vw, 2rem);">
           <div class="w-full h-full rounded-full overflow-hidden bg-forest-950">
-            <img :src="getImagePath('/dita_logo.png')" alt="Logo" class="w-full h-full object-cover" />
+            <img :src="getImagePath('/dita-logo-web.webp')" alt="" width="40" height="40" class="w-full h-full object-cover" />
           </div>
         </div>
         <span class="font-bold text-fluid-sm">
@@ -130,8 +171,11 @@ onUnmounted(() => {
       </a>
 
       <button
-        class="hamburger-btn relative rounded-2xl flex items-center justify-center border border-white/[0.08] transition-all duration-300"
-        style="width: clamp(2.25rem, 4.5vw, 2.75rem); height: clamp(2.25rem, 4.5vw, 2.75rem);"
+        ref="menuButton"
+        type="button"
+        :aria-expanded="mobileMenuOpen"
+        aria-controls="mobile-navigation"
+        class="hamburger-btn size-11 relative rounded-2xl flex items-center justify-center border border-white/[0.08] transition-all duration-300"
         :class="mobileMenuOpen ? 'bg-white/[0.08] border-white/[0.15] scale-95' : 'bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/[0.12]'"
         @click="mobileMenuOpen = !mobileMenuOpen"
         aria-label="Menu"
@@ -145,15 +189,11 @@ onUnmounted(() => {
     </div>
 
     <div class="progress-bar" :style="{ width: `${scrollProgress}%` }" />
-  </header>
 
-  <!-- Mobile Menu Overlay -->
-  <Transition name="menu">
-    <div
-      v-if="isMobile && mobileMenuOpen"
-      class="fixed inset-0 z-40 bg-black/95 backdrop-blur-xl pt-[clamp(6rem,15vw,6rem)] px-[clamp(1rem,3vw,1.25rem)] pb-[clamp(1rem,2vw,1.5rem)]"
+    <!-- Keep the links next to the disclosure button in keyboard order. -->
+    <nav v-show="mobileMenuOpen" id="mobile-navigation" aria-label="Navegação principal"
+      class="mobile-menu absolute inset-x-0 top-full bg-[#090909] backdrop-blur-xl flex flex-col gap-1 px-4 py-3"
     >
-      <nav class="flex flex-col gap-[clamp(0.25rem,0.6vw,0.375rem)]">
         <a
           v-for="(item, i) in navItems"
           :key="item.href"
@@ -161,7 +201,8 @@ onUnmounted(() => {
           class="menu-item flex items-center gap-[clamp(0.75rem,1.5vw,1rem)] px-[clamp(1rem,2.5vw,1.25rem)] py-[clamp(0.75rem,1.5vw,0.875rem)] rounded-2xl transition-all duration-300"
           :class="isActive(item.href) ? 'bg-emerald-500/[0.12] text-emerald-400 border border-emerald-500/20' : 'text-white/70 hover:bg-white/[0.05] border border-transparent'"
           :style="{ animationDelay: `${i * 40}ms` }"
-          @click.prevent="scrollTo(item.href)"
+          :aria-current="isActive(item.href) ? 'location' : undefined"
+          @click="followMenuLink($event, item.href)"
         >
           <div class="rounded-xl flex items-center justify-center"
                style="width: clamp(1.75rem, 3.5vw, 2rem); height: clamp(1.75rem, 3.5vw, 2rem);"
@@ -176,6 +217,7 @@ onUnmounted(() => {
         <a
           href="https://www.instagram.com/dita22067/"
           target="_blank"
+          rel="noopener noreferrer"
           class="menu-item flex items-center gap-[clamp(0.75rem,1.5vw,1rem)] px-[clamp(1rem,2.5vw,1.25rem)] py-[clamp(0.75rem,1.5vw,0.875rem)] rounded-2xl text-pink-400 hover:bg-white/[0.05] border border-transparent transition-all duration-300"
           :style="{ animationDelay: `${navItems.length * 40}ms` }"
         >
@@ -185,32 +227,34 @@ onUnmounted(() => {
           </div>
           <span class="font-medium text-fluid-sm">Instagram</span>
         </a>
-      </nav>
-    </div>
-  </Transition>
+    </nav>
+  </header>
 
   <!-- Mobile Bottom Navigation -->
-  <nav v-if="isMobile" class="fixed bottom-0 left-0 right-0 z-50 glass safe-bottom border-t border-emerald-500/10">
-    <div class="flex items-center justify-around py-[clamp(0.375rem,0.8vw,0.5rem)] px-[clamp(0.125rem,0.3vw,0.25rem)]">
+  <nav v-if="!isDesktop" ref="bottomNav" :inert="mobileMenuOpen" aria-label="Atalhos"
+    class="fixed bottom-0 left-0 right-0 z-40 glass safe-bottom border-t border-emerald-500/10"
+    :class="{ 'opacity-50': mobileMenuOpen }">
+    <div class="grid grid-cols-6 items-stretch gap-px px-0.5 py-1">
       <a
         v-for="item in navItems.slice(0, 5)"
         :key="item.href"
         :href="item.href"
-        class="flex flex-col items-center gap-[clamp(0.0625rem,0.15vw,0.125rem)] py-[clamp(0.375rem,0.8vw,0.5rem)] px-[clamp(0.375rem,0.8vw,0.5rem)] rounded-xl transition-all"
+        class="shortcut transition-colors"
         :class="isActive(item.href) ? 'text-emerald-400 bg-emerald-500/10' : 'text-white/60'"
-        @click.prevent="scrollTo(item.href)"
+        :aria-current="isActive(item.href) ? 'location' : undefined"
       >
         <component :is="item.icon" style="width: clamp(1.125rem, 2.2vw, 1.25rem); height: clamp(1.125rem, 2.2vw, 1.25rem);" />
-        <span class="text-fluid-xs font-medium">{{ item.label }}</span>
+        <span class="shortcut-label font-medium">{{ item.label }}</span>
       </a>
 
       <a
         href="https://www.instagram.com/dita22067/"
         target="_blank"
-        class="flex flex-col items-center gap-[clamp(0.0625rem,0.15vw,0.125rem)] py-[clamp(0.375rem,0.8vw,0.5rem)] px-[clamp(0.375rem,0.8vw,0.5rem)] rounded-xl text-pink-400"
+        rel="noopener noreferrer"
+        class="shortcut text-pink-400"
       >
         <Instagram style="width: clamp(1.125rem, 2.2vw, 1.25rem); height: clamp(1.125rem, 2.2vw, 1.25rem);" />
-        <span class="text-fluid-xs font-medium">Social</span>
+        <span class="shortcut-label font-medium">Social</span>
       </a>
     </div>
   </nav>
@@ -223,8 +267,8 @@ onUnmounted(() => {
 }
 
 .nav-link {
-  @apply relative rounded-full text-fluid-sm font-medium text-white/70 transition-all duration-300;
-  padding: clamp(0.375rem, 0.8vw, 0.5rem) clamp(0.625rem, 1.2vw, 0.75rem);
+  @apply relative whitespace-nowrap rounded-full text-sm font-medium text-white/70 transition-colors;
+  padding: 0.5rem clamp(0.4rem, 0.9vw, 0.75rem);
 }
 
 .nav-link:hover {
@@ -278,16 +322,29 @@ onUnmounted(() => {
   transform: translateY(clamp(-0.325rem, -0.65vw, -0.40625rem)) rotate(-45deg);
 }
 
-/* Menu overlay transitions */
-.menu-enter-active {
-  transition: opacity 0.3s ease;
+.mobile-header {
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
 }
-.menu-leave-active {
-  transition: opacity 0.2s ease;
+
+.mobile-menu {
+  height: calc(100vh - var(--site-header-height) - var(--site-bottom-nav-height));
+  height: calc(100dvh - var(--site-header-height) - var(--site-bottom-nav-height));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
-.menu-enter-from,
-.menu-leave-to {
-  opacity: 0;
+
+.mobile-menu > * {
+  flex-shrink: 0;
+}
+
+.shortcut {
+  @apply min-h-11 min-w-0 flex flex-col justify-center items-center rounded-lg;
+}
+
+.shortcut-label {
+  font-size: clamp(0.5625rem, 2.9vw, 0.75rem);
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 /* Staggered menu item entrance */

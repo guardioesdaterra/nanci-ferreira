@@ -7,6 +7,8 @@
     --accent-primary: 142 70% 45%;
     --accent-secondary: 45 90% 55%;
     --accent-warm: 25 85% 55%;
+    --site-header-height: 3.5rem;
+    --site-bottom-nav-height: 3.5rem;
     view-transition-name: root;
   }
 
@@ -15,7 +17,8 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    scroll-padding-block-start: calc(var(--site-header-height) + 0.5rem);
+    scroll-padding-block-end: var(--site-bottom-nav-height);
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
   }
@@ -27,6 +30,11 @@
       radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.08) 0%, transparent 50%),
       radial-gradient(ellipse 60% 40% at 80% 60%, rgba(6, 182, 212, 0.05) 0%, transparent 50%),
       linear-gradient(180deg, #050505 0%, #0a0a0a 30%, #080808 70%, #050505 100%);
+  }
+
+  :where(a, button):focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 2px;
   }
 
   /* View Transitions API */
@@ -351,15 +359,22 @@ svg.size-fluid-icon-lg { width: clamp(1.6rem, 3vw, 2.25rem); height: clamp(1.6re
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.hero-ring):not(.glow-pulse-wrapper),
-  *:not(.hero-ring):not(.glow-pulse-wrapper)::before,
-  *:not(.hero-ring):not(.glow-pulse-wrapper)::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
   
+  /* These reveal elements normally start with inline opacity or transforms. */
+  :is(.hero-item, .lineage-figure, .territory-content, .pedagogy-item, .org-item,
+      .cta-icon, .cta-title, .cta-desc, .cta-buttons, .cta-quote,
+      .exp-header, .exp-panel, .event-item, .exp-divider, .festival-chip,
+      .forum-row, .partner-link, .ods-item, .leadership-card, .marcha-content) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;

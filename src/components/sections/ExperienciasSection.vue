@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
+import { useMotionReveal } from '@/composables/useMotionReveal'
 import {
   Globe, ExternalLink, MapPin, Sparkles, Calendar, Users, GraduationCap, Gem, Music,
   Mountain, TreePine, Flame, Mic2, Handshake, Star, Instagram, Building2, Compass,
@@ -16,70 +17,59 @@ const festivalIcons: Record<string, any> = { Mountain, TreePine, Flame }
 const getEventIcon = (name: string) => eventIcons[name] || Calendar
 const getFestivalIcon = (name: string) => festivalIcons[name] || Music
 
-onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          anime({
-            targets: '.exp-header',
-            opacity: [0, 1],
-            translateY: ['1.25rem', 0],
-            duration: 600,
-            easing: 'easeOutCubic',
-          })
-          anime({
-            targets: '.exp-panel',
-            opacity: [0, 1],
-            translateX: (el: HTMLElement) => el.dataset.side === 'left' ? ['-1.875rem', 0] : ['1.875rem', 0],
-            duration: 650,
-            easing: 'easeOutCubic',
-          })
-          anime({
-            targets: '.event-item',
-            opacity: [0, 1],
-            translateY: ['0.625rem', 0],
-            delay: anime.stagger(40),
-            duration: 350,
-            easing: 'easeOutCubic',
-          })
-          anime({
-            targets: '.exp-divider',
-            opacity: [0, 1],
-            scaleX: [0, 1],
-            duration: 800,
-            easing: 'easeOutCubic',
-          })
-          anime({
-            targets: '.festival-chip',
-            opacity: [0, 1],
-            scale: [0.88, 1],
-            delay: anime.stagger(70),
-            duration: 400,
-            easing: 'easeOutCubic',
-          })
-          anime({
-            targets: '.forum-row',
-            opacity: [0, 1],
-            translateY: ['1.25rem', 0],
-            duration: 550,
-            easing: 'easeOutCubic',
-          })
-          anime({
-            targets: '.partner-link',
-            opacity: [0, 1],
-            x: ['-0.625rem', 0],
-            delay: anime.stagger(60),
-            duration: 350,
-            easing: 'easeOutCubic',
-          })
-          observer.disconnect()
-        }
-      })
-    },
-    { threshold: 0.08 }
-  )
-  if (sectionRef.value) observer.observe(sectionRef.value)
+useMotionReveal(sectionRef, () => {
+  anime({
+    targets: '.exp-header',
+    opacity: [0, 1],
+    translateY: ['1.25rem', 0],
+    duration: 600,
+    easing: 'easeOutCubic',
+  })
+  anime({
+    targets: '.exp-panel',
+    opacity: [0, 1],
+    translateX: (el: HTMLElement) => el.dataset.side === 'left' ? ['-1.875rem', 0] : ['1.875rem', 0],
+    duration: 650,
+    easing: 'easeOutCubic',
+  })
+  anime({
+    targets: '.event-item',
+    opacity: [0, 1],
+    translateY: ['0.625rem', 0],
+    delay: anime.stagger(40),
+    duration: 350,
+    easing: 'easeOutCubic',
+  })
+  anime({
+    targets: '.exp-divider',
+    opacity: [0, 1],
+    scaleX: [0, 1],
+    duration: 800,
+    easing: 'easeOutCubic',
+  })
+  anime({
+    targets: '.festival-chip',
+    opacity: [0, 1],
+    scale: [0.88, 1],
+    delay: anime.stagger(70),
+    duration: 400,
+    easing: 'easeOutCubic',
+  })
+  anime({
+    targets: '.forum-row',
+    opacity: [0, 1],
+    translateY: ['1.25rem', 0],
+    duration: 550,
+    easing: 'easeOutCubic',
+  })
+  anime({
+    targets: '.partner-link',
+    opacity: [0, 1],
+    x: ['-0.625rem', 0],
+    delay: anime.stagger(60),
+    duration: 350,
+    easing: 'easeOutCubic',
+  })
 })
 </script>
 
@@ -93,7 +83,7 @@ onMounted(() => {
 
     <div class="max-w-6xl mx-auto w-full relative z-10">
       <!-- Header -->
-      <div class="exp-header text-center mb-[clamp(2rem,3.5vw,3.5rem)]" style="opacity: 0">
+      <div class="exp-header text-center mb-[clamp(2rem,3.5vw,3.5rem)]">
         <div class="inline-flex items-center gap-[clamp(0.375rem,0.6vw,0.5rem)] glass-leaf rounded-full px-[clamp(1rem,1.5vw,1.25rem)] py-[clamp(0.5rem,0.7vw,0.5rem)] mb-[clamp(1rem,1.5vw,1.25rem)] border border-emerald-500/20">
           <MapPin class="size-fluid-icon text-emerald-400" />
           <span class="text-emerald-300 text-fluid-sm font-medium tracking-wide">Experiências</span>
@@ -113,7 +103,7 @@ onMounted(() => {
         <div
           class="exp-panel relative glass rounded-2xl overflow-hidden border border-white/[0.08] hover:border-emerald-500/25 transition-all duration-500 group"
           data-side="left"
-          style="opacity: 0"
+
         >
           <!-- Top accent -->
           <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)] bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
@@ -159,7 +149,7 @@ onMounted(() => {
         <div
           class="exp-panel relative glass rounded-2xl overflow-hidden border border-white/[0.08] hover:border-amber-500/25 transition-all duration-500 group"
           data-side="right"
-          style="opacity: 0"
+
         >
           <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)] bg-gradient-to-r from-transparent via-amber-500/50 to-transparent" />
           <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-[clamp(7rem,10vw,12rem)] h-[clamp(7rem,10vw,12rem)] rounded-full bg-amber-500/[0.06] blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
@@ -180,7 +170,7 @@ onMounted(() => {
                 v-for="e in nanciData.events"
                 :key="e.name"
                 class="event-item flex items-center gap-[clamp(0.375rem,0.6vw,0.5rem)] glass-light rounded-full px-[clamp(0.75rem,1.1vw,0.875rem)] py-[clamp(0.5rem,0.7vw,0.5rem)] border border-white/[0.06] hover:border-amber-500/25 transition-all duration-300 cursor-default"
-                style="opacity: 0"
+
               >
                 <component :is="getEventIcon(e.icon)" class="size-fluid-icon text-amber-400" />
                 <span class="text-white/80 text-fluid-sm">{{ e.name }}</span>
@@ -228,7 +218,7 @@ onMounted(() => {
               target="_blank"
               rel="noopener noreferrer"
               class="festival-chip flex items-center gap-[clamp(0.375rem,0.6vw,0.5rem)] glass-light rounded-full px-[clamp(0.75rem,1.2vw,1rem)] py-[clamp(0.5rem,0.8vw,0.625rem)] border border-emerald-500/15 hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] transition-all duration-300 group/chip"
-              style="opacity: 0"
+
             >
               <component :is="getFestivalIcon(f.icon)" class="size-fluid-icon text-emerald-400 group-hover/chip:scale-110 transition-transform" />
               <span class="text-white/85 text-fluid-sm font-medium">{{ f.name }}</span>
@@ -243,7 +233,7 @@ onMounted(() => {
         <div class="absolute -top-12 -right-12 w-[clamp(7rem,10vw,11rem)] h-[clamp(7rem,10vw,11rem)] rounded-full bg-amber-500/[0.04] blur-3xl pointer-events-none group-hover/forum:bg-amber-500/[0.07] transition-all duration-700" />
 
         <div class="relative z-10">
-          <div class="forum-row flex flex-col md:flex-row md:items-center gap-[clamp(0.75rem,1.2vw,1rem)] md:gap-[clamp(1rem,1.5vw,1.25rem)]" style="opacity: 0">
+          <div class="forum-row flex flex-col md:flex-row md:items-center gap-[clamp(0.75rem,1.2vw,1rem)] md:gap-[clamp(1rem,1.5vw,1.25rem)]">
             <div class="flex-shrink-0">
               <div class="w-[clamp(2.5rem,4vw,3.5rem)] h-[clamp(2.5rem,4vw,3.5rem)] rounded-2xl border border-amber-500/25 flex items-center justify-center bg-amber-500/[0.08]">
                 <Mic2 class="size-fluid-icon-lg text-amber-400" />
@@ -282,7 +272,7 @@ onMounted(() => {
                 target="_blank"
                 rel="noopener noreferrer"
                 class="partner-link inline-flex items-center gap-[clamp(0.375rem,0.7vw,0.5rem)] px-[clamp(0.625rem,0.9vw,0.75rem)] py-[clamp(0.3rem,0.5vw,0.375rem)] rounded-full text-fluid-xs font-semibold border border-white/[0.08] text-white/55 hover:text-white hover:border-amber-500/30 hover:bg-amber-500/[0.06] transition-all duration-300"
-                style="opacity: 0"
+
               >
                 <Building2 class="size-fluid-icon text-amber-400/60" />
                 {{ link.label }}

@@ -11,13 +11,10 @@ const navLinks = [
   { href: '#ods', label: 'ODS' },
 ]
 
-const scrollTo = (href: string) => {
-  document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' })
-}
 </script>
 
 <template>
-  <footer class="relative glass border-t border-emerald-500/10 py-[clamp(2rem,4vw,2.5rem)] px-[clamp(1rem,3vw,1rem)] mb-[clamp(4rem,8vw,4rem)] md:mb-0 overflow-hidden">
+  <footer class="relative glass border-t border-emerald-500/10 py-[clamp(2rem,4vw,2.5rem)] px-[clamp(1rem,3vw,1rem)] mb-[var(--site-bottom-nav-height)] overflow-hidden">
     <div class="absolute top-0 right-0 opacity-5">
       <TreePine class="text-emerald-500" style="width: clamp(8rem, 18vw, 10rem); height: clamp(8rem, 18vw, 10rem);" />
     </div>
@@ -59,7 +56,6 @@ const scrollTo = (href: string) => {
                 <a
                   :href="link.href"
                   class="text-white/50 hover:text-white text-fluid-sm flex items-center gap-[clamp(0.25rem,0.5vw,0.375rem)] transition-colors"
-                  @click.prevent="scrollTo(link.href)"
                 >
                   <ChevronRight class="text-emerald-500" style="width: clamp(0.625rem, 1vw, 0.75rem); height: clamp(0.625rem, 1vw, 0.75rem);" />
                   {{ link.label }}

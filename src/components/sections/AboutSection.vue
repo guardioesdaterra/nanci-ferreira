@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useIntersectionObserver } from '@vueuse/core'
+import { useIntersectionObserver, usePreferredReducedMotion } from '@vueuse/core'
 import { Sparkles, Shovel, Gem, Leaf, MapPin, Crown, Sprout, Globe, Megaphone } from 'lucide-vue-next'
 import { SectionBackground, SectionHeader } from '@/components/ui'
 import { nanciData } from '@/data/nanci-data'
@@ -29,14 +29,15 @@ const highlightColors: Record<string, { bg: string; border: string; text: string
 
 const sectionRef = ref<HTMLElement | null>(null)
 const isVisible = ref(false)
+const reducedMotion = usePreferredReducedMotion()
 
 useIntersectionObserver(sectionRef, ([{ isIntersecting }]) => {
   if (isIntersecting) isVisible.value = true
-}, { threshold: 0.1 })
+}, { threshold: 0 })
 </script>
 
 <template>
-  <section id="sobre" ref="sectionRef" class="section">
+  <section id="sobre" tabindex="-1" ref="sectionRef" class="section">
     <SectionBackground image-path="/dita-maracatu.webp" :opacity="0.3" :blur="3" gradient="subtle" />
 
     <div class="max-w-6xl mx-auto relative z-10">
@@ -49,7 +50,7 @@ useIntersectionObserver(sectionRef, ([{ isIntersecting }]) => {
       <!-- Bio Principal -->
       <div 
         class="glass-glow rounded-3xl p-[clamp(2rem,4vw,2.5rem)] md:p-[clamp(2.5rem,5vw,3rem)] mb-[clamp(2rem,4vw,2.5rem)] max-w-4xl mx-auto border border-emerald-500/10 transition-all duration-700"
-        :class="isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
+        :class="(isVisible || reducedMotion === 'reduce') ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
       >
         <div class="flex items-center justify-center gap-[clamp(0.5rem,1vw,0.75rem)] text-amber-400 text-fluid-sm mb-[clamp(1.25rem,2.5vw,1.75rem)]">
           <MapPin class="size-fluid-icon" />
@@ -68,7 +69,7 @@ useIntersectionObserver(sectionRef, ([{ isIntersecting }]) => {
             :class="[
               highlightColors[h.color].bg,
               highlightColors[h.color].border,
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+              (isVisible || reducedMotion === 'reduce') ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
             ]"
             :style="{ transitionDelay: `${200 + i * 100}ms` }"
           >
@@ -99,7 +100,7 @@ useIntersectionObserver(sectionRef, ([{ isIntersecting }]) => {
           v-for="(skill, i) in nanciData.expertise" 
           :key="i" 
           class="card text-center group transition-all duration-700"
-          :class="isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
+          :class="(isVisible || reducedMotion === 'reduce') ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
           :style="{ transitionDelay: `${200 + i * 100}ms` }"
         >
           <div
@@ -115,7 +116,7 @@ useIntersectionObserver(sectionRef, ([{ isIntersecting }]) => {
       <!-- Cultura Popular -->
       <div 
         class="glass rounded-2xl p-[clamp(1.5rem,3vw,2rem)] max-w-2xl mx-auto text-center border border-amber-500/10 transition-all duration-700"
-        :class="isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
+        :class="(isVisible || reducedMotion === 'reduce') ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'"
         style="transition-delay: 500ms"
       >
         <h3 class="text-white font-semibold mb-[clamp(1rem,2vw,1.5rem)] text-fluid-lg">Cultura Popular</h3>

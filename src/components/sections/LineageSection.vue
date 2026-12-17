@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
+import { useMotionReveal } from '@/composables/useMotionReveal'
 import { Leaf, Users, Crown, ArrowDown, Sparkles, Shovel, Gem, BookOpen } from 'lucide-vue-next'
 import anime from 'animejs'
 import { SectionBackground, SectionHeader } from '@/components/ui'
@@ -17,32 +18,21 @@ const transmissionIcons = [BookOpen, Shovel, Gem, Leaf, Users]
 
 const getIcon = (name: string) => iconComponents[name as keyof typeof iconComponents]
 
-onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          anime({
-            targets: '.lineage-figure',
-            opacity: [0, 1],
-            translateY: ['1.875rem', 0],
-            scale: [0.95, 1],
-            delay: anime.stagger(120),
-            duration: 600,
-            easing: 'easeOutCubic',
-          })
-          observer.disconnect()
-        }
-      })
-    },
-    { threshold: 0.1 }
-  )
-  if (sectionRef.value) observer.observe(sectionRef.value)
+useMotionReveal(sectionRef, () => {
+  anime({
+    targets: '.lineage-figure',
+    opacity: [0, 1],
+    translateY: ['1.875rem', 0],
+    scale: [0.95, 1],
+    delay: anime.stagger(120),
+    duration: 600,
+    easing: 'easeOutCubic',
+  })
 })
 </script>
 
 <template>
-  <section id="linhagem" ref="sectionRef" class="section">
+  <section id="linhagem" tabindex="-1" ref="sectionRef" class="section">
     <SectionBackground image-path="/dita (13).webp" :opacity="0.3" :blur="3" gradient="subtle" />
 
     <div class="max-w-6xl mx-auto relative z-10">
@@ -63,7 +53,7 @@ onMounted(() => {
         <div v-for="(f, i) in nanciData.lineage.figures" :key="f.relation"
              class="lineage-figure relative card text-center"
              :class="i === nanciData.lineage.figures.length - 1 && nanciData.lineage.figures.length % 2 !== 0 ? 'col-span-2 md:col-span-1' : ''"
-             style="opacity: 0">
+            >
           <!-- connecting arrow -->
           <div v-if="i < nanciData.lineage.figures.length - 1" class="hidden md:flex absolute top-1/2 -right-6 -translate-y-1/2 items-center justify-center z-20">
             <ArrowDown class="size-fluid-icon text-amber-400 rotate-[-90deg]" />

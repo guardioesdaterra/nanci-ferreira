@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
+import { useMotionReveal } from '@/composables/useMotionReveal'
 import { Crown, Users, GraduationCap, Music, HeartHandshake, School } from 'lucide-vue-next'
 import anime from 'animejs'
 import { SectionBackground, SectionHeader } from '@/components/ui'
@@ -20,24 +21,13 @@ const getIcon = (name: string) => {
   return iconComponents[name as keyof typeof iconComponents]
 }
 
-onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          anime({ targets: '.leadership-card', opacity: [0, 1], translateY: ['1.25rem', 0], delay: anime.stagger(80), duration: 400, easing: 'easeOutCubic' })
-          observer.disconnect()
-        }
-      })
-    },
-    { threshold: 0.1 }
-  )
-  if (sectionRef.value) observer.observe(sectionRef.value)
+useMotionReveal(sectionRef, () => {
+  anime({ targets: '.leadership-card', opacity: [0, 1], translateY: ['1.25rem', 0], delay: anime.stagger(80), duration: 400, easing: 'easeOutCubic' })
 })
 </script>
 
 <template>
-  <section id="lideranca" ref="sectionRef" class="section">
+  <section id="lideranca" tabindex="-1" ref="sectionRef" class="section">
     <SectionBackground image-path="/dita (94).webp" :opacity="0.35" :blur="3" gradient="subtle" />
 
     <div class="max-w-6xl mx-auto relative z-10">
@@ -49,7 +39,7 @@ onMounted(() => {
 
       <!-- Highlights -->
       <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-[clamp(0.75rem,1.5vw,1rem)] mb-[clamp(1.5rem,3vw,2rem)]">
-        <div v-for="(h, i) in nanciData.leadership.highlights" :key="i" class="leadership-card card" style="opacity:0">
+        <div v-for="(h, i) in nanciData.leadership.highlights" :key="i" class="leadership-card card">
           <div class="flex items-start gap-[clamp(0.5rem,1vw,0.75rem)]">
             <div class="rounded-lg border border-white/10 flex items-center justify-center flex-shrink-0" style="width: clamp(2rem, 4vw, 2.5rem); height: clamp(2rem, 4vw, 2.5rem);">
               <component :is="getIcon(h.icon)" class="size-fluid-icon" :class="h.color.includes('emerald') ? 'text-emerald-400' : h.color.includes('amber') ? 'text-amber-400' : h.color.includes('purple') ? 'text-purple-400' : h.color.includes('rose') ? 'text-rose-400' : h.color.includes('cyan') ? 'text-cyan-400' : 'text-emerald-400'" />

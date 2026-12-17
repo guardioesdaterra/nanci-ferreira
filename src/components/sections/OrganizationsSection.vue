@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useIntersectionObserver } from '@vueuse/core'
+import { useMotionReveal } from '@/composables/useMotionReveal'
 import { Users, Music, Mountain, Globe, Building, Leaf, GraduationCap, Heart, Shield, ArrowUpRight } from 'lucide-vue-next'
 import anime from 'animejs'
 import { SectionBackground, SectionHeader } from '@/components/ui'
 import { nanciData } from '@/data/nanci-data'
 
 const sectionRef = ref<HTMLElement | null>(null)
-const isVisible = ref(false)
 
 const iconComponents: Record<string, any> = {
   Globe,
@@ -23,19 +22,16 @@ const iconComponents: Record<string, any> = {
 
 const getIcon = (name: string) => iconComponents[name]
 
-useIntersectionObserver(sectionRef, ([{ isIntersecting }]) => {
-  if (isIntersecting) {
-    isVisible.value = true
-    anime({
-      targets: '.org-item',
-      opacity: [0, 1],
-      translateY: ['clamp(1rem, 2vw, 1.5625rem)', 0],
-      delay: anime.stagger(70),
-      duration: 550,
-      easing: 'easeOutCubic',
-    })
-  }
-}, { threshold: 0.1 })
+useMotionReveal(sectionRef, () => {
+  anime({
+    targets: '.org-item',
+    opacity: [0, 1],
+    translateY: ['clamp(1rem, 2vw, 1.5625rem)', 0],
+    delay: anime.stagger(70),
+    duration: 550,
+    easing: 'easeOutCubic',
+  })
+})
 
 const onCardMove = (e: MouseEvent) => {
   const card = e.currentTarget as HTMLElement
@@ -184,7 +180,7 @@ const getOrgTheme = (color: string): Theme => orgThemes[color] || orgThemes['fro
 </script>
 
 <template>
-  <section id="organizacoes" ref="sectionRef" class="section">
+  <section id="organizacoes" tabindex="-1" ref="sectionRef" class="section">
     <SectionBackground image-path="/dita (42).webp" :opacity="0.2" :blur="6" gradient="subtle" />
 
     <div class="max-w-6xl mx-auto relative z-10">
@@ -201,7 +197,7 @@ const getOrgTheme = (color: string): Theme => orgThemes[color] || orgThemes['fro
           class="org-item relative glass rounded-2xl overflow-hidden border border-white/[0.04] transition-all duration-500 group"
           :class="getOrgTheme(org.color).hoverBorder"
           @mousemove="onCardMove"
-          style="opacity: 0"
+
         >
           <div class="absolute top-0 inset-x-0 h-[clamp(1px,0.3vw,2px)]" :class="getOrgTheme(org.color).line" />
           <div class="absolute -top-12 -right-12 w-[clamp(7rem,10vw,11rem)] h-[clamp(7rem,10vw,11rem)] rounded-full blur-3xl pointer-events-none transition-all duration-700" :class="getOrgTheme(org.color).orb + ' ' + getOrgTheme(org.color).orbHover" />

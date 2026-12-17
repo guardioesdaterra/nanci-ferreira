@@ -1,36 +1,29 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
+import { usePreferredReducedMotion, useTimeoutFn } from '@vueuse/core'
 import { Leaf, Heart, ArrowDown, Star, Camera } from 'lucide-vue-next'
 import { SectionBackground } from '@/components/ui'
 import { nanciData, getImagePath } from '@/data/nanci-data'
 
 const loaded = ref(false)
+const reducedMotion = usePreferredReducedMotion()
 const mouseX = ref(0)
 const mouseY = ref(0)
 
 const handleMouseMove = (e: MouseEvent) => {
+  if (reducedMotion.value === 'reduce') return
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
   mouseX.value = ((e.clientX - rect.left) / rect.width - 0.5) * 20
   mouseY.value = ((e.clientY - rect.top) / rect.height - 0.5) * 20
 }
 
-onMounted(() => {
-  setTimeout(() => loaded.value = true, 100)
-})
-
-const scrollToAbout = () => {
-  document.querySelector('#sobre')?.scrollIntoView({ behavior: 'smooth' })
-}
-
-const scrollToGallery = () => {
-  document.querySelector('#galeria')?.scrollIntoView({ behavior: 'smooth' })
-}
+useTimeoutFn(() => { loaded.value = true }, 100)
 </script>
 
 <template>
   <section 
-    id="hero" 
-    class="relative w-full h-screen flex items-center justify-center overflow-hidden py-12 px-5 sm:py-16 sm:px-8 md:py-20 md:px-12 lg:py-[clamp(3rem,6vh,5rem)] lg:px-[clamp(1.5rem,5vw,4rem)]"
+    id="hero" tabindex="-1"
+    class="hero-shell relative w-full flex flex-col items-center justify-center overflow-hidden px-2 sm:px-8 md:px-12 lg:px-[clamp(1.5rem,5vw,4rem)]"
     @mousemove="handleMouseMove"
   >
     <SectionBackground
@@ -81,11 +74,11 @@ const scrollToGallery = () => {
       />
     </div>
 
-    <div class="w-full max-w-5xl mx-auto text-center relative z-10 px-4 sm:px-6 md:px-8">
+    <div class="w-full max-w-5xl mx-auto text-center relative z-10 px-1 sm:px-6 md:px-8">
       <div 
         class="glass-glow rounded-2xl sm:rounded-[clamp(1.5rem,3vw,2rem)] p-5 sm:p-6 md:p-8 lg:p-[clamp(1.25rem,2.5vw,2rem)] border border-emerald-500/10 animate-border-glow"
         :style="{
-          transform: `perspective(clamp(600px, 80vw, 1000px)) rotateX(${-mouseY * 0.02}deg) rotateY(${mouseX * 0.02}deg)`
+          transform: reducedMotion === 'reduce' ? undefined : `perspective(clamp(600px, 80vw, 1000px)) rotateX(${-mouseY * 0.02}deg) rotateY(${mouseX * 0.02}deg)`
         }"
       >
         <!-- Badge -->
@@ -143,9 +136,9 @@ const scrollToGallery = () => {
 
         <!-- Profile Image -->
         <div 
-          class="hero-item relative mx-auto mb-[clamp(0.75rem,1.5vw,1rem)]"
+          class="hero-item hero-portrait relative mx-auto mb-[clamp(0.75rem,1.5vw,1rem)]"
           :class="loaded ? 'animate-in-scale' : 'opacity-0'"
-          style="--delay: 500ms; width: clamp(7rem, 20vw, 16rem); height: clamp(7rem, 20vw, 16rem);"
+          style="--delay: 500ms"
         >
           <!-- Animated rings -->
           <div class="absolute rounded-full hero-ring" style="inset: clamp(-0.75rem, -2.5vw, -1.5rem); border: 2px solid rgba(52, 211, 153, 0.5); animation: hero-ring-1 2.5s ease-in-out infinite;" />
@@ -160,8 +153,9 @@ const scrollToGallery = () => {
           <div class="relative w-full h-full rounded-full overflow-hidden border-2 border-white/10 shadow-2xl">
             <div class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/30" />
             <img
-              :src="getImagePath('/dita-nobackground.png')"
+              :src="getImagePath('/dita-hero.webp')"
               :alt="nanciData.personal.name"
+              width="384" height="838" fetchpriority="high" decoding="async"
               class="w-full h-full object-contain scale-[0.9] drop-shadow-2xl"
             />
           </div>
@@ -193,26 +187,26 @@ const scrollToGallery = () => {
           :class="loaded ? 'animate-in' : 'opacity-0'"
           style="--delay: 700ms"
         >
-          <button 
+          <a
             class="btn-primary group"
-            @click="scrollToAbout"
+            href="#sobre"
           >
             <span>Conheça seu trabalho</span>
             <ArrowDown class="group-hover:translate-y-1 transition-transform w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-          <button 
+          </a>
+          <a
             class="btn-outline group"
-            @click="scrollToGallery"
+            href="#galeria"
           >
             <Camera class="group-hover:scale-110 transition-transform w-4 h-4 sm:w-5 sm:h-5" />
             <span>Ver Galeria</span>
-          </button>
+          </a>
         </div>
       </div>
     </div>
 
     <!-- Scroll indicator -->
-    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
+    <div class="hero-scroll-indicator mt-6 hidden flex-col items-center gap-1 sm:flex" aria-hidden="true">
       <span class="text-white/50 text-fluid-xs tracking-widest uppercase">Role para explorar</span>
       <div class="rounded-full border-2 border-white/20 flex items-start justify-center p-[clamp(0.5rem,1vw,0.625rem)]" style="width: clamp(1.5rem, 2.5vw, 1.5rem); height: clamp(2.5rem, 4vw, 2.5rem);">
         <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce" />
@@ -222,6 +216,23 @@ const scrollToGallery = () => {
 </template>
 
 <style scoped>
+.hero-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block-start: calc(var(--site-header-height) + clamp(0.75rem, 3vh, 2rem));
+  padding-block-end: calc(var(--site-bottom-nav-height) + clamp(0.75rem, 3vh, 2rem));
+}
+
+.hero-portrait {
+  width: clamp(7rem, 20vw, 16rem);
+  aspect-ratio: 1;
+}
+
+@media (max-height: 500px) {
+  .hero-portrait { width: clamp(6rem, 22vh, 10rem); }
+  .hero-scroll-indicator { display: none; }
+}
+
 .hero-item {
   transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), 
               transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);

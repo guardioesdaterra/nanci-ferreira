@@ -1,4 +1,5 @@
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, onMounted, watch, nextTick } from 'vue'
+import { useEventListener, useMediaQuery, usePreferredReducedMotion, useRafFn, useResizeObserver } from '@vueuse/core'
 import { getImagePath } from '@/data/nanci-data'
 
 export interface BubbleConfig {
@@ -60,7 +61,9 @@ export function useImageBubbles(options: UseImageBubblesOptions = {}) {
 
   const expandedId = ref<number | null>(null)
 
-  let scrollY = 0
+  const showBubbles = useMediaQuery('(min-width: 769px)')
+  const reducedMotion = usePreferredReducedMotion()
+  const app = ref<HTMLElement | null>(null)
   let docHeightVal = 1
 
   let draggingId: number | null = null
@@ -71,7 +74,6 @@ export function useImageBubbles(options: UseImageBubblesOptions = {}) {
   let hasMoved = false
 
   const elMap = new Map<number, HTMLElement>()
-  let rafId: number | null = null
 
   const totalImages = endImage - startImage + 1
 
@@ -109,13 +111,12 @@ export function useImageBubbles(options: UseImageBubblesOptions = {}) {
   }
 
   const updateDimensions = () => {
-    scrollY = window.scrollY
     docHeightVal = document.documentElement.scrollHeight
     docHeight.value = docHeightVal
   }
 
   const tick = () => {
-    scrollY = window.scrollY
+    const scrollY = reducedMotion.value === 'reduce' ? 0 : window.scrollY
     const isDragging = draggingId !== null
     const dragId = draggingId
     const dx = dragOffsetX
@@ -147,8 +148,12 @@ export function useImageBubbles(options: UseImageBubblesOptions = {}) {
       el.style.transform = `translate3d(${translateX}px,${translateY}px,0) scale(${scale})`
     }
 
-    rafId = requestAnimationFrame(tick)
   }
+
+  // The transforms depend on scroll/pointer state, not elapsed time.
+  // Request at most one frame per burst of input; do no work while idle.
+  const { resume: scheduleFrame } = useRafFn(tick, { immediate: false, once: true })
+  const requestUpdate = () => { if (showBubbles.value) scheduleFrame() }
 
   const registerEl = (id: number, el: HTMLElement | null) => {
     if (el) elMap.set(id, el)
@@ -186,6 +191,7 @@ export function useImageBubbles(options: UseImageBubblesOptions = {}) {
     dragOffsetX = 0
     dragOffsetY = 0
     hasMoved = false
+    requestUpdate()
   }
 
   const onDrag = (e: PointerEvent) => {
@@ -200,6 +206,7 @@ export function useImageBubbles(options: UseImageBubblesOptions = {}) {
 
     dragOffsetX = dx
     dragOffsetY = dy
+    requestUpdate()
   }
 
   const endDrag = () => {
@@ -223,29 +230,29 @@ export function useImageBubbles(options: UseImageBubblesOptions = {}) {
     dragOffsetX = 0
     dragOffsetY = 0
     hasMoved = false
+    requestUpdate()
   }
 
-  onMounted(async () => {
-    bubbles.value = generateBubbles()
+  onMounted(() => {
+    app.value = document.getElementById('app')
     updateDimensions()
-    await nextTick()
-    rafId = requestAnimationFrame(tick)
-    window.addEventListener('scroll', updateDimensions, { passive: true })
-    window.addEventListener('resize', updateDimensions, { passive: true })
-    window.addEventListener('pointermove', onDrag)
-    window.addEventListener('pointerup', endDrag)
-    window.addEventListener('pointercancel', endDrag)
   })
 
-  onUnmounted(() => {
-    window.removeEventListener('scroll', updateDimensions)
-    window.removeEventListener('resize', updateDimensions)
-    window.removeEventListener('pointermove', onDrag)
-    window.removeEventListener('pointerup', endDrag)
-    window.removeEventListener('pointercancel', endDrag)
-    if (rafId) cancelAnimationFrame(rafId)
-    elMap.clear()
-  })
+  watch(showBubbles, async (show) => {
+    bubbles.value = show ? generateBubbles() : []
+    expandedId.value = null
+    draggingId = null
+    await nextTick()
+    requestUpdate()
+  }, { immediate: true })
+  watch(reducedMotion, requestUpdate)
+  useResizeObserver(app, () => { updateDimensions(); requestUpdate() })
+  useEventListener(window, 'scroll', () => {
+    if (reducedMotion.value !== 'reduce') requestUpdate()
+  }, { passive: true })
+  useEventListener(window, 'pointermove', onDrag)
+  useEventListener(window, 'pointerup', endDrag)
+  useEventListener(window, 'pointercancel', endDrag)
 
   return {
     bubbles,

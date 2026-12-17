@@ -114,15 +114,4 @@ onMounted(async () => {
   -webkit-user-drag: none;
 }
 
-@media (max-width: 768px) {
-  .image-bubbles-root {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .image-bubble {
-    transition: opacity 0.8s ease !important;
-  }
-}
 </style>

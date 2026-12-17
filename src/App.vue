@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { AppNavigation, AppFooter } from '@/components/layout'
 import { ImageBubbles } from '@/components/ui'
 import {
@@ -17,14 +18,16 @@ import {
   OdsSection,
   CtaSection,
 } from '@/components/sections'
+
+const mobileMenuOpen = ref(false)
 </script>
 
 <template>
   <div class="min-h-screen">
     <ImageBubbles />
-    <AppNavigation />
+    <AppNavigation v-model="mobileMenuOpen" />
 
-    <main>
+    <main :inert="mobileMenuOpen">
       <HeroSection />
       <AboutSection />
       <LineageSection />
@@ -41,6 +44,6 @@ import {
       <CtaSection />
     </main>
 
-    <AppFooter />
+    <AppFooter :inert="mobileMenuOpen" />
   </div>
 </template>
